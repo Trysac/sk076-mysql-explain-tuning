@@ -1,0 +1,14 @@
+{
+  "query_block": {
+    "select_id": 1,
+    "table": {
+      "table_name": "orders",
+      "access_type": "ALL",
+      "possible_keys": [
+        "idx_status"
+      ],
+      "rows_examined_per_scan": 5000,
+      "filtered": "5.00"
+    }
+  }
+}

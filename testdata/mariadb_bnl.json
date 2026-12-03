@@ -1,0 +1,28 @@
+{
+  "query_block": {
+    "select_id": 1,
+    "nested_loop": [
+      {
+        "table": {
+          "table_name": "a",
+          "access_type": "const",
+          "key": "PRIMARY",
+          "rows": 1,
+          "filtered": 100
+        }
+      },
+      {
+        "block-nl-join": {
+          "table": {
+            "table_name": "b",
+            "access_type": "ALL",
+            "rows": 50,
+            "filtered": 100
+          },
+          "buffer_type": "flat",
+          "join_type": "BNL"
+        }
+      }
+    ]
+  }
+}

@@ -1,55 +1,73 @@
 # mysql-explain-tuning
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/Trysac/sk076-mysql-explain-tuning.svg)](https://pkg.go.dev/github.com/Trysac/sk076-mysql-explain-tuning)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/Trysac/sk076-mysql-explain-tuning/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/sk076-mysql-explain-tuning/actions/workflows/ci.yml)
-
-Interpret exported MySQL/MariaDB EXPLAIN output (tabular or JSON): full scans, filesort, temporary tables, poor key use; propose indexes and rewrites. Offline
+Turn an exported MySQL/MariaDB `EXPLAIN` (table or `FORMAT=JSON`) into concrete actions: which index to create and which rewrite to try. Offline: no network, no environment reads, no SQL is executed.
 
 ## Problem
 
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
+Web developers with slow MySQL/MariaDB queries often have the `EXPLAIN` output but do not know how to read it or which index to create. The tool reads the exported plan and reports findings per table, with index and rewrite suggestions.
+
+Rules: SK076-R01 full scan on a large table (type ALL), R02 Using filesort, R03 Using temporary, R04 key NULL with possible_keys, R05 low filtered with many rows examined, R06 Using join buffer (join without an index).
 
 ## Install
 
 ```sh
-go get github.com/Trysac/sk076-mysql-explain-tuning
+go install github.com/Trysac/sk076-mysql-explain-tuning/cmd/mysqlexplain@latest
 ```
 
-Requires Go 1.23 or newer. No dependencies outside the standard library.
+The agent skill (free lite version, awk scripts that need no build) lives in `skill/mysql-explain-tuning/`.
 
 ## Usage
 
+```sh
+mysqlexplain check plan.json --query q.sql --format md
+```
+
+Example output:
+
+```text
+# MySQL EXPLAIN findings
+
+Findings: 1
+
+## Table `orders`
+
+- **SK076-R01** (error): Full table scan (type ALL) over about 1000000 rows.
+  - Suggestion: CREATE INDEX idx_orders_status_created_at ON orders (status, created_at);
+```
+
+Flags: `--query FILE` orders index columns (equality, range, ORDER BY); `--format json|md` (default `json`). Output order is stable across runs. See [docs/usage.md](docs/usage.md) and [docs/rules.md](docs/rules.md).
+
+Library usage:
+
 ```go
 package main
-
 import (
-	"errors"
-	"fmt"
-
-	"github.com/Trysac/sk076-mysql-explain-tuning"
+"fmt"
+mysqlexplaintuning "github.com/Trysac/sk076-mysql-explain-tuning"
 )
-
 func main() {
-	// Normalize trims surrounding whitespace and lower-cases the text.
-	out, _ := mysqlexplaintuning.Normalize("  Hello World ")
-	fmt.Println(out) // -> "hello world"
-
-	// Blank input is rejected explicitly instead of returning an empty string.
-	if _, err := mysqlexplaintuning.Normalize("   "); errors.Is(err, mysqlexplaintuning.ErrBlank) {
-		fmt.Println("rejected:", err)
-	}
+plan, _ := mysqlexplaintuning.ParsePlan([]byte(`{"query_block":{"table":{"table_name":"t","access_type":"ALL","rows_examined_per_scan":100000}}}`))
+fmt.Println(len(mysqlexplaintuning.Analyze(plan, nil)))
 }
 ```
 
-## Documentation
+## Public API
 
-- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions/)
-- [Testing](docs/TESTING.md) and [security](docs/SECURITY.md)
-- [Project record](docs/PROJECT.md) and [stack](docs/STACK.md)
-- [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
+- `ParsePlan(data []byte)` parses a tabular or `FORMAT=JSON` EXPLAIN. Invalid input returns an error; the library does not panic.
+- `Analyze(plan, query)` applies rules R01 to R06 and returns the findings. A nil query skips the index column ordering from the query text.
 
-## License
+## Exit codes
 
-[MIT](LICENSE) (c) 2026 Miguel Gomez
+| Code | Meaning |
+|---|---|
+| 0 | no findings |
+| 1 | findings reported |
+| 2 | usage error or unreadable input |
+
+## Limits
+
+Plans up to 4 MiB, queries up to 1 MiB, JSON depth 64, 1000 table accesses. The heuristics (row thresholds, query parsing) are approximations: validate every change with a fresh EXPLAIN from your own server.
+
+## Security
+
+See [docs/SECURITY.md](docs/SECURITY.md) for the threat model.

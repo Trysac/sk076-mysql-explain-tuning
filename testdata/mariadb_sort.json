@@ -1,0 +1,16 @@
+{
+  "query_block": {
+    "select_id": 1,
+    "filesort": {
+      "temporary_table": {
+        "table": {
+          "table_name": "orders",
+          "access_type": "ALL",
+          "rows": 1000000,
+          "filtered": 100,
+          "attached_condition": "orders.status = 'paid'"
+        }
+      }
+    }
+  }
+}

@@ -1,6 +1,8 @@
 ---
 name: mysql-explain-tuning
 description: "Interpret exported MySQL/MariaDB EXPLAIN output (tabular or JSON): full scans, filesort, temporary tables, poor key use; propose indexes and rewrites. Offline. Use when a MySQL or MariaDB query is slow and its EXPLAIN output is available."
+metadata:
+  version: "1.0.0"
 ---
 
 # MySQL EXPLAIN tuning (lite)
@@ -10,6 +12,14 @@ description: "Interpret exported MySQL/MariaDB EXPLAIN output (tabular or JSON):
 - A pasted MySQL or MariaDB EXPLAIN output, tabular or `FORMAT=JSON`.
 - A slow query or slow log entry with its plan.
 - The plan shows `Using filesort`, `Using temporary` or `type: ALL`.
+
+## When NOT to use
+
+- PostgreSQL plans: use postgres-explain-review.
+- Running EXPLAIN or ANALYZE against a server: the skill is offline; export the output first.
+- Rolling out the proposed index on a large table: plan it with zero-downtime-migrations, and check online DDL support by hand.
+- Designing a whole schema and its indexes from scratch: use schema-index-design-review.
+- Server configuration tuning (buffer pool, connections): the review covers queries and indexes, not server variables.
 
 ## Agent flow
 

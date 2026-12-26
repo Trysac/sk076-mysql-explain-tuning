@@ -14,7 +14,7 @@ Rules: SK076-R01 full scan on a large table (type ALL), R02 Using filesort, R03 
 go install github.com/Trysac/sk076-mysql-explain-tuning/cmd/mysqlexplain@latest
 ```
 
-The agent skill (free lite version, awk scripts that need no build) lives in `skill/mysql-explain-tuning/`.
+The agent skill (free lite version, awk scripts that need no build) lives in `skill/mysql-explain-tuning/`. To use it in an agent, copy the folder `skill/mysql-explain-tuning/` to where it looks for skills (Claude Code: `~/.claude/skills/`), start a new session and ask for the task ("Read this MySQL EXPLAIN.") or call `/mysql-explain-tuning`.
 
 ## Usage
 
